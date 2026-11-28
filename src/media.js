@@ -101,12 +101,55 @@ const stageMediaStream = async (input, limit) => {
   }
 }
 
+// Resuelve cualquier MediaInput (Buffer, ruta, URL o stream) y lo sube, limpiando el
+// temporal del stream aunque la subida falle.
+const uploadSource = async (sock, source, type) => {
+  const localFile = localMediaPath(source)
+  if (localFile) return { data: await readHead(localFile), up: await sock.uploadMediaFile(localFile, type) }
+  if (source && typeof source === 'object' && source.stream) {
+    const staged = await stageMediaStream(source, sock.maxFileBytes)
+    try {
+      return { data: await readHead(staged.filePath), up: await sock.uploadMediaFile(staged.filePath, type) }
+    } finally {
+      await fs.promises.rm(staged.dir, { recursive: true, force: true }).catch(() => {})
+    }
+  }
+  const data = await toBuffer(source, sock.maxMediaBytes)
+  return { data, up: await sock.uploadMedia(data, type) }
+}
+
+// StickerMessage.audioMessage (campo 26 del proto): el sticker suena al abrirlo.
+// WhatsApp espera Opus dentro de OGG, igual que una nota de voz.
+const stickerAudioBody = async (sock, opts) => {
+  const { data, up } = await uploadSource(sock, opts.audio, 'audio')
+  const body = {
+    url: up.url,
+    directPath: up.directPath,
+    mediaKey: up.mediaKey,
+    mimetype: opts.audioMimetype || sniffMimeType(data, 'audio/ogg; codecs=opus') || 'audio/ogg; codecs=opus',
+    fileEncSha256: up.fileEncSha256,
+    fileSha256: up.fileSha256,
+    fileLength: up.fileLength,
+    mediaKeyTimestamp: Math.floor(Date.now() / 1000)
+  }
+  const seconds = opts.audioSeconds ?? opts.seconds
+  if (Number.isInteger(seconds)) body.seconds = seconds
+  if (opts.audioWaveform) body.waveform = Buffer.from(opts.audioWaveform)
+  return body
+}
+
 export default {
   sendImage(to, image, options = {}) { return this.sendMedia(to, { ...options, image }) },
   sendVideo(to, video, options = {}) { return this.sendMedia(to, { ...options, video }) },
   sendAudio(to, audio, options = {}) { return this.sendMedia(to, { ...options, audio }) },
   sendDocument(to, document, options = {}) { return this.sendMedia(to, { ...options, document }) },
   sendSticker(to, sticker, options = {}) { return this.sendMedia(to, { ...options, sticker }) },
+
+  async sendAudioSticker(to, options = {}) {
+    if (!options || options.sticker === undefined) throw new TypeError('sendAudioSticker requires sticker')
+    if (options.audio === undefined) throw new TypeError('sendAudioSticker requires audio')
+    return this.sendMedia(to, options)
+  },
 
   async sendAlbum(to, items, options = {}) {
     if (!Array.isArray(items) || items.length < 2 || items.length > 30) throw new RangeError('album requires between 2 and 30 items')
@@ -269,45 +312,36 @@ export default {
   },
 
   async sendMedia(to, opts) {
-    const type = TYPES.find((t) => opts[t])
+    // Con sticker + audio, `audio` deja de ser el mensaje y pasa a ser el sonido del sticker.
+    const withAudio = opts.sticker !== undefined && opts.audio !== undefined
+    const type = withAudio ? 'sticker' : TYPES.find((t) => opts[t])
     if (!type) throw new ZyrixError('missing image, video, audio, document or sticker', { kind: ErrorKind.INVALID, errorCode: 'MEDIA_CONTENT_MISSING' })
-    let localFile = localMediaPath(opts[type])
-    let staged
-    try {
-      const source = opts[type]
-      if (!localFile && source && typeof source === 'object' && source.stream) {
-        staged = await stageMediaStream(source, this.maxFileBytes)
-        localFile = staged.filePath
-      }
-      const data = localFile ? await readHead(localFile) : await toBuffer(opts[type], this.maxMediaBytes)
-      const up = localFile ? await this.uploadMediaFile(localFile, type) : await this.uploadMedia(data, type)
-      const defaultMime = type === 'audio' && opts.ptt ? 'audio/ogg; codecs=opus' : MIME[type]
-      const body = {
-        url: up.url,
-        directPath: up.directPath,
-        mediaKey: up.mediaKey,
-        mimetype: opts.mimetype || sniffMimeType(data, defaultMime) || defaultMime,
-        fileEncSha256: up.fileEncSha256,
-        fileSha256: up.fileSha256,
-        fileLength: up.fileLength,
-        mediaKeyTimestamp: Math.floor(Date.now() / 1000)
-      }
-      if (opts.caption && (type === 'image' || type === 'video' || type === 'document')) body.caption = opts.caption
-      if (opts.thumbnail && type !== 'audio') body.jpegThumbnail = Buffer.from(opts.thumbnail)
-      if (Number.isInteger(opts.width)) body.width = opts.width
-      if (Number.isInteger(opts.height)) body.height = opts.height
-      if (Number.isInteger(opts.seconds) && (type === 'audio' || type === 'video')) body.seconds = opts.seconds
-      if (type === 'audio' && opts.waveform) body.waveform = Buffer.from(opts.waveform)
-      if (type === 'video' && (opts.gif || opts.gifPlayback)) body.gifPlayback = true
-      if (type === 'audio' && opts.ptt) body.ptt = true
-      if (type === 'document') body.fileName = opts.fileName || 'archivo'
-      const mediaType = type === 'video' && (opts.gif || opts.gifPlayback) ? 'gif' : type === 'audio' && opts.ptt ? 'ptt' : type
-      const chat = normalizeJid(to, S)
-      const message = buildMessage({ [`${type}Message`]: body }, opts)
-      return await this.deliver(chat, message, { mediaType, id: opts.messageId, waitAck: opts.waitAck })
-    } finally {
-      if (staged) await fs.promises.rm(staged.dir, { recursive: true, force: true }).catch(() => {})
+    const { data, up } = await uploadSource(this, opts[type], type)
+    const defaultMime = type === 'audio' && opts.ptt ? 'audio/ogg; codecs=opus' : MIME[type]
+    const body = {
+      url: up.url,
+      directPath: up.directPath,
+      mediaKey: up.mediaKey,
+      mimetype: opts.mimetype || sniffMimeType(data, defaultMime) || defaultMime,
+      fileEncSha256: up.fileEncSha256,
+      fileSha256: up.fileSha256,
+      fileLength: up.fileLength,
+      mediaKeyTimestamp: Math.floor(Date.now() / 1000)
     }
+    if (opts.caption && (type === 'image' || type === 'video' || type === 'document')) body.caption = opts.caption
+    if (opts.thumbnail && type !== 'audio') body.jpegThumbnail = Buffer.from(opts.thumbnail)
+    if (Number.isInteger(opts.width)) body.width = opts.width
+    if (Number.isInteger(opts.height)) body.height = opts.height
+    if (Number.isInteger(opts.seconds) && (type === 'audio' || type === 'video')) body.seconds = opts.seconds
+    if (type === 'audio' && opts.waveform) body.waveform = Buffer.from(opts.waveform)
+    if (type === 'video' && (opts.gif || opts.gifPlayback)) body.gifPlayback = true
+    if (type === 'audio' && opts.ptt) body.ptt = true
+    if (type === 'document') body.fileName = opts.fileName || 'archivo'
+    if (withAudio) body.audioMessage = await stickerAudioBody(this, opts)
+    const mediaType = type === 'video' && (opts.gif || opts.gifPlayback) ? 'gif' : type === 'audio' && opts.ptt ? 'ptt' : type
+    const chat = normalizeJid(to, S)
+    const message = buildMessage({ [`${type}Message`]: body }, opts)
+    return await this.deliver(chat, message, { mediaType, id: opts.messageId, waitAck: opts.waitAck })
   },
 
   async downloadMedia(input, mediaType) {

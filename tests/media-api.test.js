@@ -115,6 +115,31 @@ test('media: sendMedia arma el cuerpo con opciones y usa upload', async () => {
   await assert.rejects(sock.sendMedia('5491100000002', { image: Buffer.alloc(2 * 1024 * 1024) }), RangeError)
 })
 
+test('media: los stickers con audio suben el sonido y lo adjuntan al sticker', async () => {
+  const up = (tag) => ({ url: `u-${tag}`, directPath: `d-${tag}`, mediaKey: Buffer.alloc(32, 1), fileEncSha256: Buffer.alloc(32, 2), fileSha256: Buffer.alloc(32, 3), fileLength: 4 })
+  const uploaded = []
+  const sock = make({ uploadMedia: async (buffer, type) => { uploaded.push(type); return up(type) } })
+
+  const result = await sock.sendSticker('5491100000002', Buffer.from('webp'), { audio: Buffer.from('ogg'), audioSeconds: 3 })
+  assert.equal(result.message.stickerMessage.url, 'u-sticker')
+  assert.equal(result.message.stickerMessage.audioMessage.url, 'u-audio')
+  assert.equal(result.message.stickerMessage.audioMessage.mimetype, 'audio/ogg; codecs=opus')
+  assert.equal(result.message.stickerMessage.audioMessage.seconds, 3)
+  assert.deepEqual(uploaded, ['sticker', 'audio'])
+  assert.equal(make.delivered[2].mediaType, 'sticker')
+
+  const viaAlias = await sock.sendAudioSticker('5491100000002', { sticker: Buffer.from('w'), audio: Buffer.from('o') })
+  assert.ok(viaAlias.message.stickerMessage.audioMessage)
+  assert.equal(viaAlias.message.stickerMessage.audioMessage.seconds, undefined)
+  await assert.rejects(sock.sendAudioSticker('j', {}), TypeError)
+  await assert.rejects(sock.sendAudioSticker('j', { sticker: Buffer.from('w') }), TypeError)
+
+  const sinAudio = await sock.sendMedia('5491100000002', { sticker: Buffer.from('w') })
+  assert.equal(sinAudio.message.stickerMessage.audioMessage, undefined)
+  const audio = await sock.sendMedia('5491100000002', { audio: Buffer.from('x') })
+  assert.equal(audio.message.audioMessage.audioMessage, undefined)
+})
+
 test('media: sendMedia con archivo local y stream no dejan temporales', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'zyrix-media-send-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
