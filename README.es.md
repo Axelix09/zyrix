@@ -6,7 +6,7 @@ Zyrix es una biblioteca de Node.js para hacer bots y automatizaciones sobre What
 
 El protocolo de WhatsApp Web cambia sin avisar y Zyrix no tiene relación con WhatsApp ni con Meta. El autor ya probó Zyrix manualmente con WhatsApp real; las pruebas automatizadas no se conectan al servicio ni cubren todas las cuentas o funciones, así que los cambios de protocolo igual requieren volver a validar. Úsalo solo con cuentas y dispositivos que sean tuyos o que tengas autorizados.
 
-> **Estado del proyecto: beta (0.21.x).** <!-- zyrix-stats:start -->261 tests y 94,66% de líneas cubiertas en `src/` (CI falla por debajo de 90%)<!-- zyrix-stats:end -->. La interoperabilidad con una cuenta real de WhatsApp **todavía no está verificada** por este repositorio, y la criptografía **no** tiene revisión independiente. Usar un cliente no oficial puede hacer que restrinjan o baneen una cuenta. Leé [SECURITY.md](SECURITY.md), [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de confiar en Zyrix en producción.
+> **Estado del proyecto: beta (0.21.x).** <!-- zyrix-stats:start -->262 tests y 94,68% de líneas cubiertas en `src/` (CI falla por debajo de 90%)<!-- zyrix-stats:end -->. La interoperabilidad con una cuenta real de WhatsApp **todavía no está verificada** por este repositorio, y la criptografía **no** tiene revisión independiente. Usar un cliente no oficial puede hacer que restrinjan o baneen una cuenta. Leé [SECURITY.md](SECURITY.md), [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md) y [CONTRIBUTING.md](CONTRIBUTING.md) antes de confiar en Zyrix en producción.
 
 ## Por qué Zyrix
 
@@ -253,9 +253,12 @@ Si vienes de Baileys: `sock.ev` es un alias del propio emisor (`sock.ev.on(...)`
 | Botones, listas y encuestas | `sendButtons`, `sendInteractive`, `sendList`, `sendPoll` |
 | Otros formatos | `sendReaction`, `sendLocation`, `sendContact`, `sendContacts`, `sendMedia` |
 | Atajos de media | `sendImage`, `sendVideo`, `sendAudio`, `sendDocument`, `sendSticker` |
+| Stickers con sonido | `sendSticker(jid, sticker, { audio })`, `sendAudioSticker(jid, { sticker, audio })` |
 | Borrar y editar | `sendDelete(jid, target)`, `sendEdit(jid, target, text)` |
 | Reenviar e invitar | `forward(jid, mensaje)`, `sendGroupInvite` |
 | Álbumes y paquetes de stickers | `sendAlbum(jid, items)`, `sendStickerPack(jid, { pack, name, publisher, stickers })` |
+
+En los stickers con sonido el archivo `audio` tiene que ser Opus dentro de OGG (el mismo formato que una nota de voz); `audioSeconds` y `audioWaveform` fijan su duración y su forma de onda.
 
 Las opciones comunes son `quoted` (un evento con `key` y `message`), `mentions` y `contextInfo`. También existen `expiration` (mensajes temporales), `viewOnce` (imagen, vídeo o audio) y `linkPreview`. Las imágenes, vídeos y documentos aceptan `caption`.
 

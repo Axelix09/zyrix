@@ -123,6 +123,8 @@ export type MediaOptions = SendOptions & {
   document?: MediaInput; sticker?: MediaInput
   caption?: string; mimetype?: string; fileName?: string; ptt?: boolean; gif?: boolean
   thumbnail?: Uint8Array; width?: number; height?: number; seconds?: number; waveform?: Uint8Array
+  /** Sticker with sound: when `sticker` is also present, `audio` is the sticker's sound (Opus in OGG). */
+  audioMimetype?: string; audioSeconds?: number; audioWaveform?: Uint8Array
   viewOnce?: boolean
 }
 export type AlbumItem = SendOptions & ({ image: Uint8Array; video?: never } | { video: Uint8Array; image?: never }) & { caption?: string }
@@ -427,6 +429,7 @@ export class Socket {
   sendAudio(to: string, audio: MediaInput, options?: MediaOptions): Promise<SendResult>
   sendDocument(to: string, document: MediaInput, options?: MediaOptions): Promise<SendResult>
   sendSticker(to: string, sticker: MediaInput, options?: MediaOptions): Promise<SendResult>
+  sendAudioSticker(to: string, options: SendOptions & { sticker: MediaInput; audio: MediaInput; audioMimetype?: string; audioSeconds?: number; audioWaveform?: Uint8Array }): Promise<SendResult>
   sendAlbum(to: string, items: AlbumItem[], options?: SendOptions): Promise<{ messages: IncomingMessage[]; expectedImageCount: number; expectedVideoCount: number }>
   sendStickerPack(to: string, options: StickerPackOptions): Promise<SendResult>
   sendButtons(to: string, options: SendOptions & { text: string; footer?: string; buttons: ButtonOption[] }): Promise<SendResult>

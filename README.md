@@ -6,7 +6,7 @@ Zyrix is a Node.js library for WhatsApp bots and automation. It implements the W
 
 WhatsApp Web's protocol changes without notice, and Zyrix is not affiliated with WhatsApp or Meta. The author has tested Zyrix manually against a real WhatsApp account; the automated suite does not connect to the service and does not cover every account or feature, so protocol changes still need re-validation. Use it only with accounts and devices you own or are authorised to use.
 
-> **Project status: beta (0.21.x).** <!-- zyrix-stats:start -->261 tests and 94.66% line coverage across `src/` (CI fails below 90%)<!-- zyrix-stats:end -->. Interoperability with a real WhatsApp account is **not yet verified** by this repository, and the cryptography has **not** been independently reviewed. Using an unofficial client can get an account restricted or banned. Read [SECURITY.md](SECURITY.md), [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before relying on Zyrix in production.
+> **Project status: beta (0.21.x).** <!-- zyrix-stats:start -->262 tests and 94.68% line coverage across `src/` (CI fails below 90%)<!-- zyrix-stats:end -->. Interoperability with a real WhatsApp account is **not yet verified** by this repository, and the cryptography has **not** been independently reviewed. Using an unofficial client can get an account restricted or banned. Read [SECURITY.md](SECURITY.md), [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before relying on Zyrix in production.
 
 ## Why Zyrix
 
@@ -258,9 +258,12 @@ The API surface covers the core send/receive, groups, media, privacy and app-sta
 | Buttons, lists and polls | `sendButtons`, `sendInteractive`, `sendList`, `sendPoll` |
 | Other formats | `sendReaction`, `sendLocation`, `sendContact`, `sendContacts`, `sendMedia` |
 | Media shortcuts | `sendImage`, `sendVideo`, `sendAudio`, `sendDocument`, `sendSticker` |
+| Stickers with sound | `sendSticker(jid, sticker, { audio })`, `sendAudioSticker(jid, { sticker, audio })` |
 | Deleting and editing | `sendDelete(jid, target)`, `sendEdit(jid, target, text)` |
 | Forwarding and invites | `forward(jid, message)`, `sendGroupInvite` |
 | Albums and sticker packs | `sendAlbum(jid, items)`, `sendStickerPack(jid, { pack, name, publisher, stickers })` |
+
+For stickers with sound the `audio` file must be Opus in OGG (the same format as a voice note); `audioSeconds` and `audioWaveform` set its duration and waveform.
 
 The common options are `quoted` (an event with `key` and `message`), `mentions` and `contextInfo`. There is also `expiration` (disappearing messages), `viewOnce` (image, video or audio) and `linkPreview`. Images, videos and documents accept a `caption`.
 

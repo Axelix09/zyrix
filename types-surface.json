@@ -269,7 +269,7 @@
       "MediaOptions": {
         "value": false,
         "kind": "TypeAliasDeclaration",
-        "signature": "cb1dd6c60d857e106f669af716de2248115f92e51d835880e34a50d86adce40d"
+        "signature": "1b591cec865e3dbffa2057900ba63ea1891718ac1ac5911d2620f065b27c7139"
       },
       "AlbumItem": {
         "value": false,
@@ -449,7 +449,7 @@
       "Socket": {
         "value": true,
         "kind": "ClassDeclaration",
-        "signature": "2a4ef88638a7e416e750d04e854fc213f8764daa4c2c4233f50e836e8cdd0723"
+        "signature": "5929629493686914828b162183598fc49ae95b7161ba9c24a4b6119e6fbf5c86"
       },
       "SocketOptions": {
         "value": false,
