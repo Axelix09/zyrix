@@ -263,6 +263,15 @@ const buildRaw = (spec) => {
   }
 }
 
+const nodoBizInteractivo = () => ({
+  tag: 'biz',
+  attrs: { actual_actors: '2', host_storage: '2', privacy_mode_ts: String(Math.floor(Date.now() / 1000)) },
+  content: [
+    { tag: 'interactive', attrs: { type: 'native_flow', v: '1' }, content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }] },
+    { tag: 'quality_control', attrs: { decision_id: randomBytes(20).toString('hex'), source_type: 'third_party' }, content: [{ tag: 'decision_source', attrs: { value: 'df' } }] }
+  ]
+})
+
 const FORWARD_BLOCKED = new Set(['senderKeyDistributionMessage', 'protocolMessage', 'reactionMessage', 'messageContextInfo', 'deviceSentMessage'])
 
 const forwardMessage = (source) => {
@@ -477,15 +486,7 @@ const socketMethods = {
   async sendInteractive(to, options = {}) {
     options = await prepareInteractiveImage.call(this, options)
     const additionalNodes = options.additionalNodes || [
-      {
-        tag: 'biz',
-        attrs: {},
-        content: [{
-          tag: 'interactive',
-          attrs: { type: 'native_flow', v: '1' },
-          content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }]
-        }]
-      },
+      nodoBizInteractivo(),
       ...(!String(to).endsWith('@g.us') ? [{ tag: 'bot', attrs: { biz_bot: '1' } }] : [])
     ]
     return this.sendMessage(to, interactive(options), { ...options, additionalNodes })
