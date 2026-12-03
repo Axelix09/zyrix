@@ -485,10 +485,7 @@ const socketMethods = {
   },
   async sendInteractive(to, options = {}) {
     options = await prepareInteractiveImage.call(this, options)
-    const additionalNodes = options.additionalNodes || [
-      nodoBizInteractivo(),
-      ...(!String(to).endsWith('@g.us') ? [{ tag: 'bot', attrs: { biz_bot: '1' } }] : [])
-    ]
+    const additionalNodes = options.additionalNodes || [nodoBizInteractivo()]
     return this.sendMessage(to, interactive(options), { ...options, additionalNodes })
   },
   sendList(to, options = {}) {

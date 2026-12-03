@@ -216,8 +216,8 @@ test('content: socketMethods delega en sendMessage y construye botones por tipo'
   ] })
   const sent = calls.at(-1)[1]
   assert.equal(sent.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons.length, 7)
+  assert.equal(calls.at(-1)[2].additionalNodes.length, 1)
   assert.equal(calls.at(-1)[2].additionalNodes[0].tag, 'biz')
-  assert.equal(calls.at(-1)[2].additionalNodes[1].tag, 'bot')
   assert.throws(() => sock.sendButtons('jid', { text: 'x', buttons: [{ type: 'nope' }] }), TypeError)
 
   await sock.sendList('jid', { text: 'x', sections: [{ title: 'S', rows: [{ title: 'R', id: 'r' }] }] })
