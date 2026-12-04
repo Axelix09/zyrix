@@ -525,6 +525,8 @@ class Socket extends EventEmitter {
         return this.onDevicesNotification(node)
       case 'encrypt':
         return this.onEncryptNotification(node)
+      case 'companion_reg_refresh':
+        return this.onCompanionRegRefresh(node)
     }
   }
 
@@ -565,8 +567,8 @@ class Socket extends EventEmitter {
       this.setConnection({ connection: 'close', lastDisconnect: { reason: 'qr-timeout', date: new Date() } })
       return this.transport.close()
     }
-    const { creds } = this.auth.state
-    const qr = [ref, creds.noiseKey.public.toString('base64'), creds.signedIdentityKey.public.toString('base64'), creds.advSecretKey].join(',')
+    this.qrRef = ref
+    const qr = this.qrFromRef(ref)
     this.emit('qr', qr)
     this.setConnection({ qr })
     if (this.printQR) qrcode.generate(qr, { small: true })
@@ -574,8 +576,27 @@ class Socket extends EventEmitter {
     this.qrTimer.unref?.()
   }
 
+  qrFromRef(ref) {
+    const { creds } = this.auth.state
+    return [ref, creds.noiseKey.public.toString('base64'), creds.signedIdentityKey.public.toString('base64'), creds.advSecretKey].join(',')
+  }
+
+  onCompanionRegRefresh(node) {
+    if (!getChild(node, 'companion_reg_refresh') && !getChild(node, 'pair-device-rotate-qr')) return
+    const { creds } = this.auth.state
+    if (creds.registered) return
+    creds.advSecretKey = crypto.randomBytes(32).toString('base64')
+    this.auth.save()
+    if (!this.qrRef) return
+    const qr = this.qrFromRef(this.qrRef)
+    this.emit('qr', qr)
+    this.setConnection({ qr })
+    if (this.printQR) qrcode.generate(qr, { small: true })
+  }
+
   onPairSuccess(node) {
     clearTimeout(this.qrTimer)
+    delete this.qrRef
     const ps = getChild(node, 'pair-success')
     const identityNode = getChild(ps, 'device-identity')
     const deviceNode = getChild(ps, 'device')

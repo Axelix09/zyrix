@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import { Curve, hkdf, gcmEncrypt, aesCtr, pbkdf2 } from './crypto.js'
 import { getChild, jidEncode } from './binary.js'
 import { S_WHATSAPP_NET as S } from './util.js'
+import { ZyrixError, ErrorKind } from './errors.js'
 
 const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTVWXYZ'
 const ITERATIONS = 2 << 16
@@ -79,9 +80,15 @@ export default {
     const reg = getChild(node, 'link_code_companion_reg')
     const { creds } = this.auth.state
     if (!reg || !creds.pairingCode) return
+    const primaryNode = getChild(reg, 'primary_identity_pub')
+    const wrappedNode = getChild(reg, 'link_code_pairing_wrapped_primary_ephemeral_pub')
+    if (!primaryNode || !wrappedNode) {
+      this.emit('error', new ZyrixError('link_code_companion_reg sin identidad primaria', { kind: ErrorKind.AUTH, errorCode: 'PAIRING_LINK_CODE_INCOMPLETE' }))
+      return
+    }
     const ref = getChild(reg, 'link_code_pairing_ref').content
-    const primaryIdentity = getChild(reg, 'primary_identity_pub').content
-    const wrapped = getChild(reg, 'link_code_pairing_wrapped_primary_ephemeral_pub').content
+    const primaryIdentity = primaryNode.content
+    const wrapped = wrappedNode.content
     const unwrapKey = pbkdf2(Buffer.from(creds.pairingCode), wrapped.subarray(0, 32), ITERATIONS, 32)
     const primaryEphemeral = aesCtr(wrapped.subarray(48), unwrapKey, wrapped.subarray(32, 48))
     const companionShared = Curve.sharedKey(creds.pairingEphemeralKeyPair.private, primaryEphemeral)
