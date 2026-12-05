@@ -299,3 +299,46 @@ test('launcher: valida opciones y conectores', () => {
   assert.equal(createLauncher({ session: fakeSession(), watchSession: false }) instanceof Launcher, true)
   assert.equal(typeof start, 'function')
 })
+
+test('launcher: cierre por logout desde whatsapp borra el telefono cacheado y avisa', async () => {
+  const child = fakeSock()
+  const launcher = new Launcher({
+    session: fakeSession(),
+    connector: async () => { setImmediate(() => child.emit('open')); return child },
+    watchSession: false,
+    phoneNumber: async () => '5491100000001'
+  })
+  await launcher.start()
+  assert.equal(launcher.knownPhone, '5491100000001')
+  const issues = []
+  launcher.on('issue', (i) => issues.push(i))
+  let relaunchedWhy = null
+  launcher.relaunch = async (why) => { relaunchedWhy = why }
+  const ctx = { sock: child, auth: launcher.session, finished: false, watcher: null, seenState: false, cleanup: null }
+  launcher.current = ctx
+  launcher.sock = child
+  launcher.canClear = () => true
+  launcher.clear = async () => { launcher.cleared = true }
+  await launcher.onClose(ctx, { reason: 401, reconnecting: false })
+  assert.equal(issues.some((i) => i.type === 'session-reset' && i.reason === 'logged-out'), true)
+  assert.equal(launcher.knownPhone, null)
+  assert.equal(launcher.cleared, true)
+  assert.equal(relaunchedWhy, 'logged-out')
+  await launcher.stop()
+})
+
+test('launcher: sesion borrada borra el telefono cacheado para volver a pedir el numero', async () => {
+  const child = fakeSock()
+  const launcher = new Launcher({ session: fakeSession(), watchSession: false, connector: async () => child })
+  launcher.knownPhone = '5491100000002'
+  let relaunchedWhy = null
+  launcher.relaunch = async (why) => { relaunchedWhy = why }
+  launcher.clear = async () => { launcher.cleared = true }
+  const ctx = { sock: child, auth: launcher.session, finished: false, watcher: null, seenState: false, cleanup: null }
+  launcher.current = ctx
+  await launcher.onSessionMissing(ctx)
+  assert.equal(launcher.knownPhone, null)
+  assert.equal(launcher.cleared, true)
+  assert.equal(relaunchedWhy, 'session-deleted')
+  await launcher.stop()
+})

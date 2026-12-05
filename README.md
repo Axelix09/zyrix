@@ -6,7 +6,7 @@ Zyrix is a Node.js library for WhatsApp bots and automation. It implements the W
 
 WhatsApp Web's protocol changes without notice, and Zyrix is not affiliated with WhatsApp or Meta. The author has tested Zyrix manually against a real WhatsApp account; the automated suite does not connect to the service and does not cover every account or feature, so protocol changes still need re-validation. Use it only with accounts and devices you own or are authorised to use.
 
-> **Project status: beta (0.22.x).** <!-- zyrix-stats:start -->262 tests and 94.68% line coverage across `src/` (CI fails below 90%)<!-- zyrix-stats:end -->. Real-world interoperability has been exercised continuously in production bots since 0.21.x (pairing, groups, media, buttons, reconnection; see [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md)), but the cryptography has **not** been independently reviewed. Using an unofficial client can get an account restricted or banned. Read [SECURITY.md](SECURITY.md), [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before relying on Zyrix in production.
+> **Project status: beta (0.23.x).** <!-- zyrix-stats:start -->262 tests and 94.68% line coverage across `src/` (CI fails below 90%)<!-- zyrix-stats:end -->. Real-world interoperability has been exercised continuously in production bots since 0.21.x (pairing, groups, media, buttons, reconnection; see [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md)), but the cryptography has **not** been independently reviewed. Using an unofficial client can get an account restricted or banned. Read [SECURITY.md](SECURITY.md), [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before relying on Zyrix in production.
 
 ## Why Zyrix
 
@@ -103,7 +103,9 @@ If you need to listen for events before starting, `createLauncher(options)` give
 
 `status` carries `{ state }`, which can be `connecting` (with `registered` and `phoneNumber`), `pairing`, `open`, `reconnecting` (with `reason`, `name` and `restart`) or `relaunching` (with `why`: `logged-out`, `bad-session`, `multidevice-mismatch`, `corrupt-session` or `session-deleted`).
 
-`issue` reports problems that do not kill the connection. Its `type` can be `sender-key-miss` (batched every 10 s with a `count`), `stream-error`, `connection-rejected`, `idle`, `timeout`, `save-error`, `setup-error`, `cleanup-error`, `session-deleted` or `error`.
+`issue` reports problems that do not kill the connection. Its `type` can be `sender-key-miss` (batched every 10 s with a `count`), `stream-error`, `connection-rejected`, `idle`, `timeout`, `save-error`, `setup-error`, `cleanup-error`, `session-deleted`, `session-reset` (with the `why` in `reason`) or `error`.
+
+When the linked device is removed from the phone or WhatsApp Web (`logged-out`), or the session folder is deleted (`session-deleted`), the launcher clears the local session and relaunches: the `phoneNumber` option is re-evaluated, so a static number re-pairs automatically, a function can decide, and with no option the process prompts for the number again (or falls back to the QR code when there is no TTY).
 
 `fatal` means the connection cannot recover on its own. `reason` is the name of a `DisconnectReason` (`connectionReplaced`, `forbidden`, `clientOutdated`...) or one of `too-many-relaunches`, `invalid-phone`, `auth-error`, `connect-error` or `launch-error`. The process never exits by itself.
 

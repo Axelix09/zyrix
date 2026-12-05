@@ -248,6 +248,7 @@ class Launcher extends EventEmitter {
   async onSessionMissing(ctx) {
     if (ctx.finished || this.stopping) return
     this.emit('issue', { type: 'session-deleted' })
+    this.knownPhone = null
     await this.retire(ctx, { logout: Boolean(ctx.auth?.state?.creds?.registered) })
     await this.clear()
     return this.relaunch('session-deleted')
@@ -322,6 +323,8 @@ class Launcher extends EventEmitter {
     await this.retire(ctx, { logout: false })
     const why = RESET_WHY.get(reason)
     if (why && this.autoReset && this.canClear()) {
+      this.emit('issue', { type: 'session-reset', reason: why })
+      this.knownPhone = null
       await this.clear()
       return this.relaunch(why)
     }
