@@ -6,7 +6,7 @@ Zyrix is a Node.js library for WhatsApp bots and automation. It implements the W
 
 WhatsApp Web's protocol changes without notice, and Zyrix is not affiliated with WhatsApp or Meta. The author has tested Zyrix manually against a real WhatsApp account; the automated suite does not connect to the service and does not cover every account or feature, so protocol changes still need re-validation. Use it only with accounts and devices you own or are authorised to use.
 
-> **Project status: beta (0.21.x).** <!-- zyrix-stats:start -->262 tests and 94.68% line coverage across `src/` (CI fails below 90%)<!-- zyrix-stats:end -->. Interoperability with a real WhatsApp account is **not yet verified** by this repository, and the cryptography has **not** been independently reviewed. Using an unofficial client can get an account restricted or banned. Read [SECURITY.md](SECURITY.md), [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before relying on Zyrix in production.
+> **Project status: beta (0.22.x).** <!-- zyrix-stats:start -->262 tests and 94.68% line coverage across `src/` (CI fails below 90%)<!-- zyrix-stats:end -->. Real-world interoperability has been exercised continuously in production bots since 0.21.x (pairing, groups, media, buttons, reconnection; see [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md)), but the cryptography has **not** been independently reviewed. Using an unofficial client can get an account restricted or banned. Read [SECURITY.md](SECURITY.md), [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before relying on Zyrix in production.
 
 ## Why Zyrix
 
@@ -245,7 +245,7 @@ The socket uses `captureRejections`. If an `async` listener throws, the error re
 
 Aliases exist so the migration is mechanical: `sock.ev` is the emitter itself (`sock.ev.on(...)` does the same as `sock.on(...)`), `sock.user` is `auth.state.creds.me` and `sock.authState` is the connection's authentication state.
 
-The API surface covers the core send/receive, groups, media, privacy and app-state calls, so porting code is mechanical. That is **not** a claim of maturity parity: Baileys and `zapo-js` are older and battle-tested against real accounts, and `zapo-js` is a stable 1.0 with multi-session storage backends. Zyrix is beta until the checklist in [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md) is filled in.
+The API surface covers the core send/receive, groups, media, privacy and app-state calls, so porting code is mechanical. That is **not** a claim of maturity parity: Baileys and `zapo-js` are older and battle-tested against real accounts, and `zapo-js` is a stable 1.0 with multi-session storage backends. Zyrix remains beta while the checklist in [REAL-WORLD-TESTING.md](REAL-WORLD-TESTING.md) still has `PENDIENTE` items, though its core paths (pairing, session persistence, groups, media, buttons, reconnection) are verified daily in production bots.
 
 ## Sending messages
 
