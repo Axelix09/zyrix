@@ -49,6 +49,34 @@ const asJid = (value) => {
   return value.includes('@') ? value : `${value}@s.whatsapp.net`
 }
 
+const AD_MEDIATYPES = { none: 0, image: 1, photo: 1, video: 2 }
+
+// externalAdReply: tarjeta de preview de enlace que WhatsApp renderiza en el mensaje.
+// El thumbnail viaja inline dentro del contextInfo, sin subir nada al servidor de medios.
+const buildAdReply = (spec = {}) => {
+  if (!spec || typeof spec !== 'object') throw new TypeError('adReply must be an object')
+  const ad = {}
+  if (spec.title !== undefined && spec.title !== null) ad.title = String(spec.title)
+  if (spec.body !== undefined && spec.body !== null) ad.body = String(spec.body)
+  if (spec.sourceUrl) ad.sourceUrl = String(spec.sourceUrl)
+  const media = typeof spec.mediaType === 'string' ? AD_MEDIATYPES[spec.mediaType.toLowerCase()] : spec.mediaType
+  if (media !== undefined && media !== null) {
+    if (![0, 1, 2].includes(media)) throw new RangeError('adReply.mediaType must be 0 (none), 1 (image) or 2 (video)')
+    ad.mediaType = media
+  }
+  if (spec.thumbnailUrl) ad.thumbnailUrl = String(spec.thumbnailUrl)
+  const thumb = spec.thumbnail
+  if (Buffer.isBuffer(thumb)) ad.thumbnail = thumb
+  else if (thumb instanceof Uint8Array) ad.thumbnail = Buffer.from(thumb)
+  else if (typeof thumb === 'string' && thumb) ad.thumbnail = Buffer.from(thumb, 'base64')
+  if (spec.showAdAttribution !== undefined) ad.showAdAttribution = Boolean(spec.showAdAttribution)
+  if (spec.renderLargerThumbnail !== undefined) ad.renderLargerThumbnail = Boolean(spec.renderLargerThumbnail)
+  if (spec.containsAutoReply !== undefined) ad.containsAutoReply = Boolean(spec.containsAutoReply)
+  if (!Object.keys(ad).length) return null
+  if (ad.mediaType === undefined) ad.mediaType = ad.thumbnail || ad.thumbnailUrl ? 1 : 0
+  return ad
+}
+
 const quoteInfo = (quoted) => {
   if (!quoted) return {}
   const key = quoted.key || quoted
@@ -83,6 +111,8 @@ const applyContext = (message, options = {}) => {
   if (Array.isArray(options.mentions) && options.mentions.length) {
     context.mentionedJid = options.mentions.map(asJid)
   }
+  const ad = buildAdReply(options.adReply ?? options.externalAdReply ?? options.contextInfo?.externalAdReply)
+  if (ad) context.externalAdReply = ad
   if (options.expiration !== undefined) {
     if (!Number.isInteger(options.expiration) || options.expiration < 0) throw new RangeError('expiration must be an integer number of seconds')
     if (options.expiration) context.expiration = options.expiration
@@ -524,4 +554,4 @@ const socketMethods = {
   forward(to, source, options = {}) { return this.sendMessage(to, forward(source, options)) }
 }
 
-export { buildMessage, text, buttons, interactive, list, poll, location, contact, contacts, groupInvite, reaction, deleteMessage, editMessage, forward, vcard, stickerPack, extractText, extractInteractiveId, unwrapMessage, REVOKE_TYPE, EDIT_TYPE, socketMethods }
+export { buildMessage, text, buttons, interactive, list, poll, location, contact, contacts, groupInvite, reaction, deleteMessage, editMessage, forward, vcard, stickerPack, extractText, extractInteractiveId, unwrapMessage, REVOKE_TYPE, EDIT_TYPE, buildAdReply as externalAdReply, socketMethods }
