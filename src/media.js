@@ -10,7 +10,7 @@ import { postFile } from './upload.js'
 import { S_WHATSAPP_NET as S } from './util.js'
 import { buildMessage, stickerPack, unwrapMessage } from './content.js'
 import { normalizeJid } from './jid.js'
-import { toBuffer, genId, sniffMimeType } from './util.js'
+import { toBuffer, genId, sniffMimeType, sleep } from './util.js'
 import { ZyrixError, ErrorKind } from './errors.js'
 
 const PATH = { image: '/mms/image', video: '/mms/video', audio: '/mms/audio', document: '/mms/document', sticker: '/mms/image', 'sticker-pack': '/mms/sticker-pack' }
@@ -217,27 +217,33 @@ export default {
   async uploadMedia(buffer, type) {
     assertMediaSize(buffer, this.maxMediaBytes)
     const enc = encryptMedia(buffer, type)
-    const conn = await this.mediaConn()
     const token = b64url(enc.fileEncSha256)
     let lastError
-    for (const host of conn.hosts) {
-      if (!isAllowedUploadHost(host)) continue
-      try {
-        const res = await fetch(uploadTarget(host, `${PATH[type]}/${token}`, conn.auth, token).href, {
-          method: 'POST',
-          body: enc.body,
-          headers: { 'Content-Type': 'application/octet-stream', Origin: 'https://web.whatsapp.com' },
-          signal: AbortSignal.timeout(30_000)
-        })
-        if (!res.ok) {
-          if (res.status === 401 || res.status === 403) this.mediaConnCache = null
-          lastError = new ZyrixError(`host ${host} responded ${res.status}`, { kind: ErrorKind.MEDIA, errorCode: 'UPLOAD_HOST_ERROR' })
-          continue
+    for (let ronda = 0; ronda < 3; ronda++) {
+      if (ronda > 0) {
+        this.mediaConnCache = null
+        await sleep(1000 * ronda)
+      }
+      const conn = await this.mediaConn()
+      for (const host of conn.hosts) {
+        if (!isAllowedUploadHost(host)) continue
+        try {
+          const res = await fetch(uploadTarget(host, `${PATH[type]}/${token}`, conn.auth, token).href, {
+            method: 'POST',
+            body: enc.body,
+            headers: { 'Content-Type': 'application/octet-stream', Origin: 'https://web.whatsapp.com' },
+            signal: AbortSignal.timeout(30_000)
+          })
+          if (!res.ok) {
+            if (res.status === 401 || res.status === 403) this.mediaConnCache = null
+            lastError = new ZyrixError(`host ${host} responded ${res.status}`, { kind: ErrorKind.MEDIA, errorCode: 'UPLOAD_HOST_ERROR' })
+            continue
+          }
+          const json = await readUploadJson(res)
+          if (json.url) return { ...enc, url: json.url, directPath: json.direct_path }
+        } catch (e) {
+          lastError = e
         }
-        const json = await readUploadJson(res)
-        if (json.url) return { ...enc, url: json.url, directPath: json.direct_path }
-      } catch (e) {
-        lastError = e
       }
     }
     throw new ZyrixError(`media upload failed${lastError ? `: ${lastError.message}` : ''}`, { kind: ErrorKind.MEDIA, errorCode: 'MEDIA_UPLOAD_FAILED', cause: lastError })
