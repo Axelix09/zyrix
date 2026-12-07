@@ -337,13 +337,15 @@ class Socket extends EventEmitter {
     const { creds } = this.auth.state
     const v = this.version
     const CP = proto.ClientPayload
-    const android = String(this.browser[1]).toLowerCase().includes('android')
+    const navegador = String(this.browser[1]).toLowerCase()
+    const smb = navegador.includes('smb')
+    const android = navegador.includes('android')
     const base = {
       connectType: CP.ConnectType.WIFI_UNKNOWN,
       connectReason: CP.ConnectReason.USER_ACTIVATED,
       userAgent: {
         appVersion: { primary: v[0], secondary: v[1], tertiary: v[2] },
-        platform: android ? CP.UserAgent.Platform.ANDROID : CP.UserAgent.Platform.WEB,
+        platform: smb ? CP.UserAgent.Platform.SMB_ANDROID : android ? CP.UserAgent.Platform.ANDROID : CP.UserAgent.Platform.WEB,
         releaseChannel: CP.UserAgent.ReleaseChannel.RELEASE,
         osVersion: '0.1',
         device: 'Desktop',
@@ -353,7 +355,7 @@ class Socket extends EventEmitter {
         mcc: '000',
         localeCountryIso31661Alpha2: 'US'
       },
-      ...(android ? {} : { webInfo: { webSubPlatform: CP.WebInfo.WebSubPlatform.WEB_BROWSER } })
+      ...(smb || !android ? { webInfo: { webSubPlatform: CP.WebInfo.WebSubPlatform.WEB_BROWSER } } : {})
     }
     if (creds.me && creds.registered) {
       const { user, device } = jidDecode(creds.me.id)
