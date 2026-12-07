@@ -28,6 +28,24 @@ test('kit: owner por alias, caseSensitive y prefijo vacío', async () => {
   assert.equal(bot.parse('Ping').name, 'Ping')
 })
 
+test('kit: los comandos ignoran acentos y mayúsculas', async () => {
+  const bot = createBot(fakeSock(), { prefix: '%' })
+  let ran = 0
+  bot.command({ names: ['menu', 'estadisticas'], run: () => { ran++ } })
+  await bot.handle(message('%MéNú'))
+  await bot.handle(message('%EsTaDísTiCaS'))
+  await bot.handle(message('%estadisticas'))
+  assert.equal(ran, 3)
+  assert.equal(bot.parse('%MéNú resto').name, 'menu')
+  assert.equal(bot.parse('%MéNú resto').argText, 'resto')
+
+  const sinPrefijo = createBot(fakeSock(), { prefix: '' })
+  let eco = false
+  sinPrefijo.command({ names: ['hola'], run: () => { eco = true } })
+  await sinPrefijo.handle(message('HÓLA'))
+  assert.equal(eco, true)
+})
+
 test('kit: filtros admin, botAdmin, cooldown liberado y purga', async () => {
   const bot = createBot(fakeSock(), { prefix: '!', cooldown: 0 })
   const replies = []

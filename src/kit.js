@@ -63,7 +63,8 @@ class Bot extends EventEmitter {
   }
 
   norm(name) {
-    return this.options.caseSensitive ? String(name) : String(name).toLowerCase()
+    const texto = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    return this.options.caseSensitive ? texto : texto.toLowerCase()
   }
 
   command(names, handler, meta = {}) {
