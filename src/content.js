@@ -371,7 +371,7 @@ const reaction = (target, emoji = '') => buildMessage({ type: 'reaction', target
 const contacts = (options = {}) => buildMessage({ ...options, type: 'contacts' })
 const groupInvite = (options = {}) => buildMessage({ ...options, type: 'groupInvite' })
 const deleteMessage = (target) => buildMessage({ delete: target })
-const editMessage = (target, value) => buildMessage({ edit: target, text: value })
+const editMessage = (target, value) => buildMessage({ edit: target, value })
 const forward = (source, options = {}) => buildMessage({ forward: source }, options)
 const vcard = ({ name, number, organization } = {}) => {
   const display = assertText(name, 'name')
@@ -499,7 +499,7 @@ const socketMethods = {
           name: 'cta_copy',
           text,
           id: button.id || 'copy_code',
-          params: { display_text: text, id: button.copy_code || button.copyText || text }
+          params: { display_text: text, id: button.id || 'copy_code', copy_code: button.copyText || text }
         }
         if (button.type === 'cta_call') return {
           name: 'cta_call',
