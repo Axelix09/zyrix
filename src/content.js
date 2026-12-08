@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { proto } from './proto.js'
 import { toBuffer, sniffMimeType } from './util.js'
+import { imageSize } from './image.js'
 
 const CONTEXT_TYPES = new Set([
   'extendedTextMessage', 'imageMessage', 'videoMessage', 'audioMessage', 'documentMessage', 'stickerMessage',
@@ -24,6 +25,8 @@ const prepareInteractiveImage = async function (options) {
   if (typeof this.uploadMedia !== 'function') throw new TypeError('this Zyrix socket cannot upload images')
   const data = await toBuffer(options.image, this.maxMediaBytes)
   const uploaded = await this.uploadMedia(data, 'image')
+  // La cabecera con imagen también necesita width/height, igual que un imageMessage normal.
+  const size = imageSize(data)
   const header = {
     ...(options.header || {}),
     hasMediaAttachment: true,
@@ -35,7 +38,8 @@ const prepareInteractiveImage = async function (options) {
       fileEncSha256: uploaded.fileEncSha256,
       fileSha256: uploaded.fileSha256,
       fileLength: uploaded.fileLength,
-      mediaKeyTimestamp: Math.floor(Date.now() / 1000)
+      mediaKeyTimestamp: Math.floor(Date.now() / 1000),
+      ...(size ? { width: size.width, height: size.height } : {})
     }
   }
   const prepared = { ...options, header }
@@ -495,7 +499,7 @@ const socketMethods = {
           name: 'cta_copy',
           text,
           id: button.id || 'copy_code',
-          params: { display_text: text, id: button.id || 'copy_code', copy_code: button.copyText || text }
+          params: { display_text: text, id: button.copy_code || button.copyText || text }
         }
         if (button.type === 'cta_call') return {
           name: 'cta_call',
