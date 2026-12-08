@@ -371,7 +371,7 @@ const reaction = (target, emoji = '') => buildMessage({ type: 'reaction', target
 const contacts = (options = {}) => buildMessage({ ...options, type: 'contacts' })
 const groupInvite = (options = {}) => buildMessage({ ...options, type: 'groupInvite' })
 const deleteMessage = (target) => buildMessage({ delete: target })
-const editMessage = (target, value) => buildMessage({ edit: target, value })
+const editMessage = (target, value) => buildMessage({ edit: target, text: value })
 const forward = (source, options = {}) => buildMessage({ forward: source }, options)
 const vcard = ({ name, number, organization } = {}) => {
   const display = assertText(name, 'name')
