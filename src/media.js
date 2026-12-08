@@ -11,6 +11,7 @@ import { S_WHATSAPP_NET as S } from './util.js'
 import { buildMessage, stickerPack, unwrapMessage } from './content.js'
 import { normalizeJid } from './jid.js'
 import { toBuffer, genId, sniffMimeType, sleep } from './util.js'
+import { imageSize } from './image.js'
 import { ZyrixError, ErrorKind } from './errors.js'
 
 const PATH = { image: '/mms/image', video: '/mms/video', audio: '/mms/audio', document: '/mms/document', sticker: '/mms/image', 'sticker-pack': '/mms/sticker-pack' }
@@ -338,6 +339,15 @@ export default {
     if (opts.thumbnail && type !== 'audio') body.jpegThumbnail = Buffer.from(opts.thumbnail)
     if (Number.isInteger(opts.width)) body.width = opts.width
     if (Number.isInteger(opts.height)) body.height = opts.height
+    // Igual que Baileys: si no se pasaron dimensiones, se leen de la cabecera de la imagen.
+    // Sin width/height WhatsApp recorta la vista previa o no descarga la imagen.
+    if (type === 'image' && !(body.width > 0 && body.height > 0)) {
+      const size = imageSize(data)
+      if (size) {
+        body.width = size.width
+        body.height = size.height
+      }
+    }
     if (Number.isInteger(opts.seconds) && (type === 'audio' || type === 'video')) body.seconds = opts.seconds
     if (type === 'audio' && opts.waveform) body.waveform = Buffer.from(opts.waveform)
     if (type === 'video' && (opts.gif || opts.gifPlayback)) body.gifPlayback = true
